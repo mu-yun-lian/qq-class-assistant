@@ -1,0 +1,28 @@
+# 个人档案示例：复制为 profile.yaml 并填写真实信息（仅保存在本机，切勿提交到公开仓库）
+name: ""
+student_id: ""
+gender: ""              # 男 / 女
+college: ""
+major: ""
+class_name: ""
+grade: ""               # 入学年份，如 2025
+degree: "本科"          # 本科 / 专科 / 硕士 / 博士
+political_status: ""    # 中共党员 / 预备党员 / 共青团员 / 群众
+gpa: null
+rank_percent: null      # 排名百分比，如 15 表示前 15%
+english_level: ""       # 如 CET-4、CET-6
+awards: []
+certificates: []
+volunteer_hours: null
+skills: []
+interests: ["人工智能", "编程", "写作", "志愿服务"]
+contact:
+  phone: ""
+  email: ""
+  qq: ""
+
+auto_submit:
+  online_task: true
+  qualification: true
+  competition: false
+  online_event: false

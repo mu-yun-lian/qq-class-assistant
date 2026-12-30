@@ -1,0 +1,62 @@
+# QQ 班级事务管家配置示例：复制为 config.yaml 后按需修改
+timezone: "Asia/Shanghai"
+
+server:
+  host: "127.0.0.1"
+  port: 8765
+
+onebot:
+  # NapCat OneBot 11 正向 WebSocket 地址
+  ws_url: "ws://127.0.0.1:3001"
+  # 请改成一串足够长的随机本地 token，并同步写入 NapCat 的 onebot11_<你的QQ>.json
+  token: "change-me-to-a-long-random-local-token"
+  history_limit: 200
+  catchup_interval_sec: 900
+  reconnect_sec: 5
+  request_timeout_sec: 20
+
+monitor:
+  # 主监控群：填群号，全部类型事项都采集（留空则使用群列表里全部群，不推荐）
+  group_ids: []
+  # 高价值群：只抓指定类型（qualification/admin/competition/online_task）
+  high_value_groups: {}
+  # 私聊白名单：这些 QQ 号私聊你的通知也会采集（例如班委/辅导员）
+  private_whitelist: []
+  exclude_group_name_keywords: []
+
+extraction:
+  use_llm: "auto"
+  llm_base_url: "https://api.deepseek.com/v1"
+  llm_api_key_env: "DEEPSEEK_API_KEY"
+  llm_model: "deepseek-chat"
+  llm_timeout_sec: 45
+  min_text_length: 6
+
+# 自动处理策略：线上学习/打卡/征文等轻量任务 + 符合硬条件的资格申请自动接单；
+# 比赛、活动一律先待用户确认（回复「去N」后再处理）
+auto:
+  online_task: true
+  qualification: true
+  competition: false
+  online_event: false
+
+reminders:
+  offsets_hours: [168, 72, 24, 2]
+  check_interval_sec: 60
+
+# 明确提醒：通过 QQ 私聊发给自己的 QQ（需要填写 qq_targets）
+notify:
+  qq_private: true
+  qq_targets: []
+  push_levels: ["urgent", "important", "auto"]
+
+# 可选：确认草稿后通过 QQ 邮箱 SMTP 发送（enabled 改为 true 并配置用户名与授权码）
+smtp:
+  enabled: false
+  host: "smtp.qq.com"
+  port: 465
+  username: ""
+  auth_code_env: "QQ_EMAIL_AUTH_CODE"
+  from_name: "班级事务管家"
+
+data_dir: "data"

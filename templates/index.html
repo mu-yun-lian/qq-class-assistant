@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>班级事务管家</title>
+<style>
+  :root {
+    --bg: #0b0f1a; --panel: #131a2a; --panel2: #182136; --line: #232d47;
+    --text: #e8ecf6; --muted: #8d99b5; --dim: #5f6b88;
+    --blue: #5b8cff; --green: #2fd18b; --amber: #ffb224; --red: #ff5f6d; --purple: #a78bfa; --cyan: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 500px at 15% -10%, #1a2544 0%, transparent 60%), var(--bg);
+    color: var(--text); min-height: 100vh;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+    font-size: 14px; line-height: 1.6;
+  }
+  header.top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 22px 32px 18px; max-width: 1180px; margin: 0 auto;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #5b8cff, #7c5cff); font-weight: 800; font-size: 19px; color: #fff;
+    box-shadow: 0 8px 24px rgba(91,140,255,.35);
+  }
+  h1 { font-size: 19px; margin: 0; font-weight: 700; letter-spacing: .5px; }
+  .sub { margin: 0; color: var(--muted); font-size: 12px; }
+  .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px;
+    background: var(--panel); border: 1px solid var(--line); padding: 7px 14px; border-radius: 999px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .dot.on { background: var(--green); box-shadow: 0 0 0 4px rgba(47,209,139,.18); }
+  .dot.off { background: var(--red); box-shadow: 0 0 0 4px rgba(255,95,109,.15); }
+  main { max-width: 1180px; margin: 0 auto; padding: 0 32px 60px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 8px 0 18px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .stat .num { font-size: 28px; font-weight: 800; letter-spacing: .5px; }
+  .stat .lbl { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .stat.todo .num { color: var(--amber); } .stat.auto .num { color: var(--blue); }
+  .stat.go .num { color: var(--green); } .stat.done .num { color: var(--cyan); }
+  .banners { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .banner { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 11px 14px; border-radius: 12px;
+    background: #1c2542; border: 1px solid #2c3a63; font-size: 13px; }
+  .banner.urgent { background: #2a1620; border-color: #5c2a36; }
+  .banner.important { background: #282213; border-color: #5a4a1e; }
+  .banner.auto { background: #13233a; border-color: #25456e; }
+  .banner b { font-weight: 600; }
+  .banner .body { color: var(--muted); }
+  .banner button { flex: none; }
+  .tabs { display: flex; gap: 6px; margin: 10px 0 16px; flex-wrap: wrap; }
+  .tab { background: transparent; color: var(--muted); border: 1px solid transparent; border-radius: 999px; padding: 7px 16px; cursor: pointer; font-size: 13px; }
+  .tab:hover { color: var(--text); background: var(--panel); }
+  .tab.active { background: var(--panel2); color: var(--text); border-color: var(--line); font-weight: 600; }
+  .tab .cnt { color: var(--dim); margin-left: 4px; font-size: 12px; }
+  .items { display: flex; flex-direction: column; gap: 12px; }
+  .item { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px 14px; position: relative; overflow: hidden; }
+  .item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--dim); }
+  .item.k-competition::before { background: var(--purple); } .item.k-qualification::before { background: var(--amber); }
+  .item.k-online_task::before { background: var(--blue); } .item.k-offline_event::before { background: var(--green); }
+  .item.k-admin::before { background: var(--red); }
+  .item-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .badge { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: #0f1526; }
+  .badge.kind { color: var(--text); }
+  .badge.st-awaiting_user { color: #ffd27a; border-color: #6b5320; background: #2a2210; }
+  .badge.st-auto_planned { color: #9cc0ff; border-color: #2b4573; background: #12213a; }
+  .badge.st-user_go { color: #7fe8b7; border-color: #1f5c43; background: #102a20; }
+  .badge.st-done { color: #7dd3fc; border-color: #1d4a63; background: #0e2230; }
+  .badge.st-skipped { color: var(--dim); }
+  .badge.benefit { color: #ffd98a; border-color: #5a4a1e; background: #261f0f; }
+  .item h3 { margin: 2px 0 4px; font-size: 16px; font-weight: 650; line-height: 1.45; }
+  .summary { color: var(--muted); font-size: 13px; margin: 0 0 8px; word-break: break-word; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 12.5px; align-items: center; }
+  .dl { font-weight: 600; }
+  .dl.ok { color: #9cc0ff; } .dl.soon { color: var(--amber); } .dl.urgent { color: var(--red); } .dl.overdue { color: var(--dim); } .dl.none { color: var(--dim); font-weight: 400; }
+  .elig { margin-top: 8px; font-size: 12.5px; color: #c9b6ff; background: #1a1730; border: 1px solid #2f2952; border-radius: 10px; padding: 7px 10px; }
+  .action-note { margin-top: 8px; font-size: 12.5px; color: #9cc0ff; background: #101d33; border: 1px solid #22395f; border-radius: 10px; padding: 7px 10px; }
+  .links { margin-top: 6px; font-size: 12.5px; display: flex; flex-direction: column; gap: 2px; }
+  .links a { color: var(--blue); text-decoration: none; word-break: break-all; }
+  .links a:hover { text-decoration: underline; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+  button { font-family: inherit; font-size: 13px; border-radius: 10px; padding: 7px 15px; cursor: pointer; border: 1px solid var(--line); background: var(--panel2); color: var(--text); transition: filter .12s, background .12s; }
+  button:hover { filter: brightness(1.15); }
+  button:disabled { opacity: .5; cursor: default; }
+  .btn-primary { background: linear-gradient(135deg, #4f7dff, #6b5cff); border-color: transparent; color: #fff; font-weight: 600; }
+  .btn-ghost { background: transparent; color: var(--muted); }
+  .btn-dismiss { background: transparent; border-color: transparent; color: var(--dim); padding: 2px 8px; font-size: 12px; }
+  .empty { text-align: center; color: var(--dim); padding: 50px 0; border: 1px dashed var(--line); border-radius: 16px; }
+  .footer { color: var(--dim); font-size: 12px; text-align: center; margin-top: 26px; }
+  .stale { animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .55; } }
+  @media (max-width: 760px) { header.top, main { padding-left: 16px; padding-right: 16px; } .stats { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">班</div>
+    <div>
+      <h1>班级事务管家</h1>
+      <p class="sub">只读监控班级群 · 自动分流 · 截止提醒</p>
+    </div>
+  </div>
+  <div class="status"><span id="connDot" class="dot"></span><span id="connText">读取状态…</span><span id="acct"></span></div>
+</header>
+<main>
+  <section class="stats" id="stats"></section>
+  <div class="banners" id="banners"></div>
+  <nav class="tabs" id="tabs"></nav>
+  <section class="items" id="items"><div class="empty">加载中…</div></section>
+  <div class="footer" id="footer"></div>
+</main>
+<script>
+const KIND_LABELS = {competition:'比赛竞赛', qualification:'资格申请', online_task:'线上任务', offline_event:'线下活动', admin:'教务·利益相关', other:'其他'};
+const state = { tab: 'all', data: null, busy: false };
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtTime(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts * 1000);
+  return d.toLocaleString('zh-CN', {month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false});
+}
+function deadlineHtml(it) {
+  if (!it.deadline_display) return '<span class="dl none">未识别截止时间 · 请看原文</span>';
+  const h = it.hours_left;
+  if (h < 0) return '<span class="dl overdue">已过截止 ' + esc(it.deadline_display) + '</span>';
+  if (h <= 24) return '<span class="dl urgent">⏱ 剩 ' + Math.max(1, Math.round(h)) + ' 小时 · ' + esc(it.deadline_display) + '</span>';
+  if (h <= 72) return '<span class="dl soon">⏱ 剩 ' + (Math.round(h / 2.4) / 10) + ' 天 · ' + esc(it.deadline_display) + '</span>';
+  return '<span class="dl ok">⏱ ' + esc(it.deadline_display) + '</span>';
+}
+function statusLabel(st) {
+  return ({awaiting_user:'待你决定', auto_planned:'自动处理中', user_go:'已确认', done:'已完成', skipped:'已忽略', expired:'已过期', info:'仅告知'})[st] || st;
+}
+function actionLabel(kind) {
+  return ({offline_event:'我要参加', competition:'帮我报名', qualification:'帮我申报', online_task:'帮我完成', admin:'确认办理'})[kind] || '确认';
+}
+function itemHtml(it) {
+  const benefits = (it.benefits || []).map(b => '<span class="badge benefit">' + esc(b) + '</span>').join('');
+  const links = (it.links || []).map(u => '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u) + '</a>').join('');
+  let extra = '';
+  if (it.eligibility_verdict) {
+    const v = ({eligible:'✅ 资格核对通过', ineligible:'⛔ 资格不符', unknown:'❔ 资格待确认'})[it.eligibility_verdict] || it.eligibility_verdict;
+    extra += '<div class="elig">' + v + '：' + esc(it.eligibility_note || '') + '</div>';
+  }
+  if (it.actions && it.actions.length) {
+    const a = it.actions[0];
+    const st = ({queued:'排队中', running:'执行中', awaiting_confirmation:'待你到平台确认', done:'已完成', failed:'失败', manual_required:'需手动处理'})[a.status] || a.status;
+    extra += '<div class="action-note">处理动作：' + esc(st) + (a.result ? ' — ' + esc(a.result) : '') + '</div>';
+  }
+  let buttons = '';
+  if (it.status === 'awaiting_user') {
+    buttons = '<div class="actions"><button class="btn-primary" data-act="go" data-id="' + it.id + '">' + esc(actionLabel(it.kind)) + '</button>' +
+              '<button class="btn-ghost" data-act="skip" data-id="' + it.id + '">不参加 / 忽略</button></div>';
+  } else if (it.status === 'user_go') {
+    buttons = '<div class="actions"><button class="btn-ghost" data-act="skip" data-id="' + it.id + '">改为不参加</button></div>';
+  }
+  return '<article class="item k-' + esc(it.kind) + '">' +
+    '<div class="item-head">' +
+      '<span class="badge kind">' + esc(KIND_LABELS[it.kind] || it.kind) + '</span>' +
+      '<span class="badge st-' + esc(it.status) + '">' + esc(statusLabel(it.status)) + '</span>' +
+      '<span class="badge">' + esc(it.mode_label || '') + '</span>' + benefits +
+    '</div>' +
+    '<h3>' + esc(it.title) + '</h3>' +
+    '<p class="summary">' + esc(it.summary || '') + '</p>' +
+    '<div class="meta">' + deadlineHtml(it) +
+      (it.organizer ? '<span>主办：' + esc(it.organizer) + '</span>' : '') +
+      (it.source_group ? '<span>来源：' + esc(it.source_group) + (it.sender_name ? ' · ' + esc(it.sender_name) : '') + '</span>' : '') +
+      (it.deadline_text && it.deadline ? '<span>原文：“' + esc(it.deadline_text) + '”</span>' : '') +
+    '</div>' + extra +
+    (links ? '<div class="links">' + links + '</div>' : '') + buttons +
+  '</article>';
+}
+
+function render() {
+  const d = state.data;
+  if (!d) return;
+  const st = d.status || {};
+  const dot = document.getElementById('connDot');
+  dot.className = 'dot ' + (st.connected ? 'on' : 'off');
+  document.getElementById('connText').textContent = st.connected ? 'QQ 已连接' : 'QQ 未连接';
+  document.getElementById('acct').textContent = st.nickname ? ' · ' + st.nickname + (st.self_id ? '（' + st.self_id + '）' : '') : (st.self_id ? ' · ' + st.self_id : '');
+  const s = d.stats || {};
+  document.getElementById('stats').innerHTML =
+    '<div class="stat todo"><div class="num">' + (s.awaiting_user || 0) + '</div><div class="lbl">待我决定</div></div>' +
+    '<div class="stat auto"><div class="num">' + (s.auto_planned || 0) + '</div><div class="lbl">自动处理中</div></div>' +
+    '<div class="stat go"><div class="num">' + (s.user_go || 0) + '</div><div class="lbl">已确认参加 / 办理</div></div>' +
+    '<div class="stat done"><div class="num">' + (s.done || 0) + '</div><div class="lbl">已完成</div></div>';
+
+  const banners = [];
+  const prof = st.profile || {filled:0,total:0,missing:[]};
+  if (prof.filled < prof.total) {
+    banners.push('<div class="banner important"><div><b>个人档案已填 ' + prof.filled + '/' + prof.total + '</b> <span class="body">补全 profile.yaml 后，资格判定与自动申报才准确。缺：' + esc((prof.missing||[]).join('、')) + '</span></div></div>');
+  }
+  if (!st.connected) {
+    banners.push('<div class="banner"><div><b>QQ 协议端未连接</b> <span class="body">' + esc(st.last_error || '正在等待 NapCat/OneBot 上线（ws://127.0.0.1:3001）') + '</span></div></div>');
+  }
+  const notes = (d.notifications || []).filter(n => !n.read && ['urgent','important','auto'].includes(n.level)).slice(0, 4);
+  for (const n of notes) {
+    banners.push('<div class="banner ' + esc(n.level) + '"><div><b>' + esc(n.title) + '</b><br><span class="body">' + esc(n.body || '') + '</span></div><button class="btn-dismiss" data-notif="' + n.id + '">知道了</button></div>');
+  }
+  if ((d.notifications || []).some(n => !n.read)) {
+    banners.push('<div style="text-align:right"><button class="btn-ghost" data-notif="all">全部标为已读</button></div>');
+  }
+  document.getElementById('banners').innerHTML = banners.join('');
+
+  const items = d.items || [];
+  const counts = {
+    all: items.length,
+    todo: items.filter(i => i.status === 'awaiting_user').length,
+    auto: items.filter(i => i.status === 'auto_planned').length,
+    go: items.filter(i => i.status === 'user_go').length,
+    archived: items.filter(i => ['done','skipped','info','expired'].includes(i.status)).length,
+  };
+  const tabs = [['all','全部'],['todo','待我决定'],['auto','自动处理'],['go','已确认'],['archived','已归档']];
+  document.getElementById('tabs').innerHTML = tabs.map(([k,label]) =>
+    '<button class="tab' + (state.tab === k ? ' active' : '') + '" data-tab="' + k + '">' + label + '<span class="cnt">' + counts[k] + '</span></button>').join('');
+
+  let shown = items;
+  if (state.tab === 'todo') shown = items.filter(i => i.status === 'awaiting_user');
+  else if (state.tab === 'auto') shown = items.filter(i => i.status === 'auto_planned');
+  else if (state.tab === 'go') shown = items.filter(i => i.status === 'user_go');
+  else if (state.tab === 'archived') shown = items.filter(i => ['done','skipped','info','expired'].includes(i.status));
+  document.getElementById('items').innerHTML = shown.length
+    ? shown.map(itemHtml).join('')
+    : '<div class="empty">暂时没有事项。QQ 连上后，班级群里的通知会自动出现在这里。</div>';
+
+  document.getElementById('footer').textContent = '最后刷新 ' + new Date().toLocaleTimeString('zh-CN', {hour12:false}) + (st.last_catchup ? ' · 上次补历史 ' + fmtTime(st.last_catchup) : '') + ' · 自动刷新 15s';
+}
+
+async function load() {
+  try {
+    const r = await fetch('/api/overview', {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    state.data = await r.json();
+    render();
+  } catch (e) {
+    document.getElementById('connText').textContent = '面板连接中断';
+    document.getElementById('connDot').className = 'dot off stale';
+  }
+}
+
+async function decide(id, decision) {
+  if (state.busy) return;
+  state.busy = true;
+  try {
+    const r = await fetch('/api/items/' + id + '/decision', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({decision})});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+  } catch (e) { alert('操作失败：' + e.message); }
+  state.busy = false;
+  load();
+}
+
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-act],[data-tab],[data-notif]');
+  if (!t) return;
+  if (t.dataset.act) { decide(t.dataset.id, t.dataset.act); }
+  else if (t.dataset.tab) { state.tab = t.dataset.tab; render(); }
+  else if (t.dataset.notif) {
+    const payload = t.dataset.notif === 'all' ? {all: true} : {id: Number(t.dataset.notif)};
+    await fetch('/api/notifications/read', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+    load();
+  }
+});
+
+load();
+setInterval(load, 15000);
+</script>
+</body>
+</html>
